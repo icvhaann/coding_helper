@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeMind — Python · SQL · Data</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=JetBrains+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+<style>
+/* ══════════════════════════════════════════════
+   DESIGN TOKENS — Claude design language
+   Warm off-white base, copper accent, Sora type
+   ══════════════════════════════════════════════ */
+:root {
+  /* Backgrounds */
+  --bg-base:       #FAF9F7;
+  --bg-sidebar:    #F0ECE5;
+  --bg-user-msg:   #EDEBE4;
+  --bg-input:      #FFFFFF;
+  --bg-code:       #F5F2EC;
+  --bg-card:       #F7F4EF;
+  --bg-hover:      #E9E5DE;
+
+  /* Borders */
+  --border:        #E3DED6;
+  --border-subtle: #EDE9E2;
+
+  /* Claude copper — the brand accent */
+  --copper:        #BF5C38;
+  --copper-light:  #D4724A;
+  --copper-muted:  rgba(191, 92, 56, 0.09);
+  --copper-hover:  rgba(191, 92, 56, 0.15);
+
+  /* Text — warm neutrals, not cool gray */
+  --text-primary:   #1C1917;
+  --text-secondary: #6E6560;
+  --text-muted:     #A8A29C;
+  --text-on-copper: #FFFFFF;
+
+  /* Functional */
+  --green:       #059669;
+  --green-muted: rgba(5, 150, 105, 0.10);
+  --red:         #DC2626;
+  --red-muted:   rgba(220, 38, 38, 0.09);
+
+  /* Thinking panel — soft lavender on light bg */
+  --lavender:        #7C3AED;
+  --lavender-bg:     #F5F3FF;
+  --lavender-border: rgba(124, 58, 237, 0.22);
+  --lavender-text:   #6D28D9;
+
+  /* Fonts */
+  --font-sans: 'Sora', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Layout */
+  --sidebar-width: 256px;
+  --header-height: 54px;
+  --msg-max-width: 720px;
+  --radius:        8px;
+  --radius-sm:     5px;
+  --radius-lg:     12px;
+  --transition:    0.14s ease;
+}
+
+/* ══════════════════════════════════════════════
+   RESET
+   ══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ══════════════════════════════════════════════
+   LAYOUT GRID
+   ══════════════════════════════════════════════ */
+#app {
+  display: grid;
+  grid-template-rows: var(--header-height) 1fr;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  height: 100vh;
+}
+
+/* ══════════════════════════════════════════════
+   HEADER
+   ══════════════════════════════════════════════ */
+header {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-base);
+  z-index: 10;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Claude-style logo mark — warm copper hexagon */
+.logo-mark {
+  width: 30px;
+  height: 30px;
+  background: var(--copper);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.logo-mark svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--text-on-copper);
+}
+
+.logo-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.logo-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 4px;
+}
+
+.logo-tagline {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* Model toggle — clean segmented control */
+.model-toggle {
+  display: flex;
+  align-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.model-btn {
+  padding: 4px 16px;
+  border-radius: 100px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: all var(--transition);
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.model-btn.active {
+  background: var(--copper);
+  color: var(--text-on-copper);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+}
+
+.model-btn:not(.active):hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* Status indicator */
+.status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 2px var(--green-muted);
+}
+
+/* ══════════════════════════════════════════════
+   SIDEBAR
+   ══════════════════════════════════════════════ */
+aside {
+  grid-column: 1;
+  grid-row: 2;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-top {
+  padding: 14px 12px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.new-chat-btn {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.new-chat-btn:hover {
+  border-color: var(--copper-light);
+  background: var(--bg-base);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+
+.new-chat-icon {
+  width: 18px;
+  height: 18px;
+  background: var(--copper-muted);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--copper);
+  flex-shrink: 0;
+}
+
+/* Documents section */
+.sidebar-docs {
+  padding: 14px 12px 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sidebar-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.drop-zone {
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 14px 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  background: transparent;
+}
+
+.drop-zone:hover,
+.drop-zone.drag-over {
+  border-color: var(--copper-light);
+  background: var(--copper-muted);
+}
+
+.drop-zone-icon {
+  font-size: 20px;
+  margin-bottom: 5px;
+  opacity: 0.45;
+}
+
+.drop-zone-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.drop-zone-types {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
+input[type="file"] { display: none; }
+
+/* Doc list */
+.doc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.doc-list:empty::after {
+  content: 'No files attached';
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.doc-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 9px;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+  user-select: none;
+}
+
+.doc-item:hover { border-color: var(--copper-light); }
+
+.doc-item.selected {
+  border-color: var(--copper);
+  background: var(--copper-muted);
+}
+
+.doc-icon { font-size: 15px; flex-shrink: 0; line-height: 1; }
+
+.doc-info { flex: 1; min-width: 0; }
+
+.doc-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doc-meta {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.doc-delete {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 3px;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 1;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+
+.doc-delete:hover { color: var(--red); background: var(--red-muted); }
+
+.doc-selected-note {
+  font-size: 11px;
+  color: var(--copper);
+  padding: 5px 12px 0;
+  display: none;
+}
+
+.doc-selected-note.visible { display: block; }
+
+/* ══════════════════════════════════════════════
+   MAIN CHAT AREA
+   ══════════════════════════════════════════════ */
+main {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-base);
+}
+
+/* Messages — centred with max-width, matching Claude's layout */
+#messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  scroll-behavior: smooth;
+}
+
+#messages::-webkit-scrollbar { width: 4px; }
+#messages::-webkit-scrollbar-track { background: transparent; }
+#messages::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+/* Inner width container for messages */
+.messages-inner {
+  width: 100%;
+  max-width: var(--msg-max-width);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* Empty / welcome state */
+.empty-state {
+  width: 100%;
+  max-width: var(--msg-max-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 48px 20px;
+  text-align: center;
+  animation: fade-up 0.4s ease;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.empty-logo-wrap {
+  width: 52px;
+  height: 52px;
+  background: var(--copper);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-logo-wrap svg { width: 28px; height: 28px; fill: white; }
+
+.empty-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+.empty-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.75;
+  max-width: 400px;
+}
+
+.empty-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  max-width: 500px;
+  margin-top: 4px;
+}
+
+.empty-chip {
+  padding: 7px 16px;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.empty-chip:hover {
+  border-color: var(--copper-light);
+  color: var(--copper);
+  background: var(--copper-muted);
+}
+
+/* ══════════════════════════════════════════════
+   MESSAGES — Claude-style layout
+   User: warm card / Assistant: flat
+   ══════════════════════════════════════════════ */
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: var(--msg-max-width);
+  padding: 18px 0;
+  animation: msg-fade 0.2s ease;
+}
+
+/* Subtle separator between turns */
+.message + .message {
+  border-top: 1px solid var(--border-subtle);
+}
+
+@keyframes msg-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.msg-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+/* Role avatar — small rounded square, Claude style */
+.msg-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.message.user .msg-avatar {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.message.assistant .msg-avatar {
+  background: var(--copper);
+}
+
+.message.assistant .msg-avatar svg {
+  width: 14px;
+  height: 14px;
+  fill: white;
+}
+
+.msg-role {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.msg-model-badge {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 100px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+/* User message body — warm card */
+.message.user .msg-body {
+  background: var(--bg-user-msg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  border-top-left-radius: var(--radius-sm);
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Assistant message body — flat, no card */
+.message.assistant .msg-body {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text-primary);
+  padding: 2px 0;
+}
+
+/* ══════════════════════════════════════════════
+   THINKING PANEL (R1) — soft lavender, light theme
+   ══════════════════════════════════════════════ */
+.thinking-panel {
+  border: 1px solid var(--lavender-border);
+  border-radius: var(--radius);
+  background: var(--lavender-bg);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.thinking-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--transition);
+}
+
+.thinking-header:hover { background: rgba(124, 58, 237, 0.05); }
+
+.thinking-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lavender);
+  flex-shrink: 0;
+}
+
+.thinking-dot.pulsing { animation: pulse-lavender 1.1s ease infinite; }
+
+@keyframes pulse-lavender {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+
+.thinking-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--lavender-text);
+  letter-spacing: 0.03em;
+  flex: 1;
+}
+
+.thinking-word-count {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.thinking-chevron {
+  font-size: 11px;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.thinking-panel.expanded .thinking-chevron { transform: rotate(180deg); }
+
+.thinking-content {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.28s ease;
+}
+
+.thinking-panel.expanded .thinking-content {
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.thinking-text {
+  padding: 2px 14px 13px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--lavender-text);
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  opacity: 0.85;
+}
+
+/* ══════════════════════════════════════════════
+   RENDERED MARKDOWN
+   ══════════════════════════════════════════════ */
+.md-content { font-size: 14px; line-height: 1.8; }
+
+.md-content > *:first-child { margin-top: 0; }
+
+.md-content h1, .md-content h2, .md-content h3 {
+  margin: 22px 0 10px;
+  color: var(--text-primary);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.md-content h1 {
+  font-size: 19px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+.md-content h2 { font-size: 16px; }
+.md-content h3 { font-size: 14.5px; }
+
+.md-content p { margin: 0 0 14px; }
+.md-content p:last-child { margin-bottom: 0; }
+
+.md-content ul, .md-content ol {
+  padding-left: 22px;
+  margin-bottom: 14px;
+}
+
+.md-content li { margin-bottom: 5px; line-height: 1.7; }
+
+.md-content strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.md-content em { color: var(--text-secondary); }
+
+.md-content code:not([class]) {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1.5px 6px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--copper);
+}
+
+.md-content blockquote {
+  border-left: 3px solid var(--border);
+  padding: 8px 16px;
+  background: var(--bg-card);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  margin: 14px 0;
+  color: var(--text-secondary);
+}
+
+.md-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+  font-size: 13px;
+}
+
+.md-content th {
+  background: var(--bg-code);
+  border: 1px solid var(--border);
+  padding: 8px 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 12px;
+  text-align: left;
+}
+
+.md-content td {
+  border: 1px solid var(--border);
+  padding: 7px 13px;
+  color: var(--text-primary);
+}
+
+.md-content tr:nth-child(even) td { background: var(--bg-card); }
+
+/* Code block wrapper — clean, warm */
+.code-block-wrapper {
+  position: relative;
+  margin: 14px 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 14px;
+  background: var(--bg-code);
+  border-bottom: 1px solid var(--border);
+}
+
+.code-lang {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--copper);
+  letter-spacing: 0.04em;
+}
+
+.copy-btn {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 3px 10px;
+  transition: all var(--transition);
+  font-weight: 400;
+}
+
+.copy-btn:hover {
+  border-color: var(--copper-light);
+  color: var(--copper);
+  background: var(--copper-muted);
+}
+
+.copy-btn.copied {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.code-block-wrapper pre {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: #FFFFFF !important;
+  padding: 14px 16px !important;
+  overflow-x: auto;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+}
+
+.code-block-wrapper pre code {
+  font-family: var(--font-mono) !important;
+}
+
+/* Override hljs github bg to be pure white */
+.hljs { background: #FFFFFF !important; }
+
+/* Streaming cursor */
+.streaming-cursor::after {
+  content: '▋';
+  color: var(--copper);
+  animation: blink 0.8s step-end infinite;
+  font-size: 0.85em;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* ══════════════════════════════════════════════
+   INPUT AREA
+   ══════════════════════════════════════════════ */
+.input-wrapper {
+  padding: 12px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  background: var(--bg-base);
+}
+
+.input-inner {
+  width: 100%;
+  max-width: var(--msg-max-width);
+}
+
+.input-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.attach-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  background: var(--copper-muted);
+  border: 1px solid rgba(191, 92, 56, 0.25);
+  border-radius: 100px;
+  font-size: 11.5px;
+  color: var(--copper);
+}
+
+.attach-chip-remove {
+  background: none;
+  border: none;
+  color: var(--copper-light);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0;
+}
+
+/* The main input box — clean with subtle shadow like Claude */
+.input-box {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 8px 8px 8px 16px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06), 0 0 0 0 transparent;
+  transition: box-shadow var(--transition), border-color var(--transition);
+}
+
+.input-box:focus-within {
+  border-color: var(--copper-light);
+  box-shadow: 0 2px 10px rgba(0,0,0,0.07), 0 0 0 3px var(--copper-muted);
+}
+
+textarea {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  padding: 4px 0;
+  resize: none;
+  min-height: 28px;
+  max-height: 180px;
+}
+
+textarea::placeholder { color: var(--text-muted); }
+
+.input-buttons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.attach-btn {
+  width: 34px;
+  height: 34px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition);
+}
+
+.attach-btn:hover {
+  border-color: var(--copper-light);
+  color: var(--copper);
+  background: var(--copper-muted);
+}
+
+.send-btn {
+  width: 34px;
+  height: 34px;
+  background: var(--copper);
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  color: white;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+
+.send-btn:hover:not(:disabled) {
+  background: var(--copper-light);
+  box-shadow: 0 2px 8px rgba(191, 92, 56, 0.3);
+}
+
+.send-btn:disabled {
+  background: var(--bg-code);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.input-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 8px;
+  text-align: center;
+}
+
+/* ══════════════════════════════════════════════
+   TOASTS
+   ══════════════════════════════════════════════ */
+#toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 1000;
+}
+
+.toast {
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  max-width: 320px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  animation: toast-in 0.2s ease;
+  border: 1px solid;
+}
+
+.toast.success { background: var(--green-muted); border-color: var(--green); color: var(--green); }
+.toast.error   { background: var(--red-muted);   border-color: var(--red);   color: var(--red);   }
+.toast.info    { background: var(--copper-muted); border-color: var(--copper-light); color: var(--copper); }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Upload spinner */
+.upload-spinner {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--border);
+  border-top-color: var(--copper);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+</style>
+</head>
+
+<body>
+<div id="app">
+
+  <!-- ───────────────── HEADER ───────────────── -->
+  <header>
+    <div class="logo">
+      <div class="logo-mark">
+        <!-- Simple diamond/spark mark, Claude-like -->
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L15.5 8.5L22 12L15.5 15.5L12 22L8.5 15.5L2 12L8.5 8.5Z"/>
+        </svg>
+      </div>
+      <span class="logo-name">CodeMind</span>
+      <div class="logo-sep"></div>
+      <span class="logo-tagline">Python · SQL · Data</span>
+    </div>
+
+    <div class="header-right">
+      <div class="model-toggle">
+        <button class="model-btn active" data-model="v3" onclick="setModel('v3')">DeepSeek V3</button>
+        <button class="model-btn" data-model="r1" onclick="setModel('r1')">R1 · Reasoning</button>
+      </div>
+      <div class="status-indicator">
+        <div class="status-dot" title="Connected"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ───────────────── SIDEBAR ───────────────── -->
+  <aside>
+    <div class="sidebar-top">
+      <button class="new-chat-btn" onclick="newChat()">
+        <span class="new-chat-icon">+</span>
+        New conversation
+      </button>
+    </div>
+
+    <div class="sidebar-docs">
+      <div class="sidebar-label">Documents</div>
+      <div
+        class="drop-zone"
+        id="drop-zone"
+        onclick="document.getElementById('file-input').click()"
+        ondragover="handleDragOver(event)"
+        ondragleave="handleDragLeave(event)"
+        ondrop="handleDrop(event)"
+      >
+        <div class="drop-zone-icon">📎</div>
+        <div class="drop-zone-text">Drop files or click to attach</div>
+        <div class="drop-zone-types">csv · xlsx · pdf · py · sql · ipynb</div>
+      </div>
+      <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.pdf,.py,.sql,.ipynb"
+             onchange="handleFileSelect(event)">
+    </div>
+
+    <div class="doc-selected-note" id="doc-selected-note">
+      ↑ Click a file to include it in your next message
+    </div>
+
+    <div class="doc-list" id="doc-list"></div>
+  </aside>
+
+  <!-- ───────────────── MAIN CHAT ───────────────── -->
+  <main>
+    <div id="messages">
+      <div class="empty-state" id="empty-state">
+        <div class="empty-logo-wrap">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L15.5 8.5L22 12L15.5 15.5L12 22L8.5 15.5L2 12L8.5 8.5Z"/>
+          </svg>
+        </div>
+        <div class="empty-title">What are you working on?</div>
+        <div class="empty-desc">
+          Ask about Python, SQL, or data analysis.<br>
+          Upload a file to include it in context.
+        </div>
+        <div class="empty-chips">
+          <span class="empty-chip" onclick="sendStarter('Debug this pandas DataFrame error')">Debug a pandas error</span>
+          <span class="empty-chip" onclick="sendStarter('Write a SQL query using window functions')">SQL window functions</span>
+          <span class="empty-chip" onclick="sendStarter('Walk me through EDA on a new dataset')">EDA workflow</span>
+          <span class="empty-chip" onclick="sendStarter('Review my Python code for performance issues')">Code review</span>
+          <span class="empty-chip" onclick="sendStarter('How do I set up a SQLAlchemy ORM model?')">SQLAlchemy ORM</span>
+          <span class="empty-chip" onclick="sendStarter('Explain CTEs vs subqueries in PostgreSQL')">CTEs vs subqueries</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-wrapper">
+      <div class="input-inner">
+        <div class="input-attachments" id="input-attachments"></div>
+        <div class="input-box">
+          <textarea
+            id="user-input"
+            placeholder="Ask about Python, SQL, or data analysis…"
+            onkeydown="handleKeydown(event)"
+            oninput="autoResize(this)"
+            rows="1"
+          ></textarea>
+          <div class="input-buttons">
+            <button class="attach-btn" onclick="document.getElementById('file-input').click()" title="Attach file">⊕</button>
+            <button class="send-btn" id="send-btn" onclick="sendMessage()" title="Send (Enter)">
+              ↑
+            </button>
+          </div>
+        </div>
+        <div class="input-hint">
+          <span id="model-hint">DeepSeek V3</span> · Enter to send · Shift+Enter for newline · 15 MB max per file
+        </div>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+const state = {
+  sessionId: null,
+  model: 'v3',
+  documents: {},        // id → {filename, type, meta}
+  selectedDocIds: new Set(),
+  streaming: false,
+};
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+async function init() {
+  const stored = localStorage.getItem('codemind_session');
+  if (stored) {
+    state.sessionId = stored;
+    await syncDocuments();
+  } else {
+    await createSession();
+  }
+  const savedModel = localStorage.getItem('codemind_model') || 'v3';
+  setModel(savedModel);
+}
+
+async function createSession() {
+  try {
+    const res = await fetch('/api/session', { method: 'POST' });
+    const data = await res.json();
+    state.sessionId = data.session_id;
+    localStorage.setItem('codemind_session', state.sessionId);
+  } catch (e) {
+    showToast('Failed to create session. Check your connection.', 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// MODEL TOGGLE
+// ═══════════════════════════════════════════════════════
+function setModel(model) {
+  state.model = model;
+  localStorage.setItem('codemind_model', model);
+  document.querySelectorAll('.model-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.model === model);
+  });
+  const hint = document.getElementById('model-hint');
+  hint.textContent = model === 'r1'
+    ? 'DeepSeek R1 · reasoning enabled'
+    : 'DeepSeek V3';
+}
+
+// ═══════════════════════════════════════════════════════
+// FILE UPLOAD
+// ═══════════════════════════════════════════════════════
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.add('drag-over');
+}
+
+function handleDragLeave(e) {
+  document.getElementById('drop-zone').classList.remove('drag-over');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('drag-over');
+  const files = Array.from(e.dataTransfer.files);
+  files.forEach(uploadFile);
+}
+
+function handleFileSelect(e) {
+  Array.from(e.target.files).forEach(uploadFile);
+  e.target.value = '';
+}
+
+async function uploadFile(file) {
+  if (Object.keys(state.documents).length >= 5) {
+    showToast('Session document limit reached (5 files). Delete one first.', 'error');
+    return;
+  }
+
+  const ALLOWED = ['.csv', '.xlsx', '.xls', '.pdf', '.py', '.sql', '.ipynb'];
+  const ext = '.' + file.name.split('.').pop().toLowerCase();
+  if (!ALLOWED.includes(ext)) {
+    showToast(`File type '${ext}' not supported.`, 'error');
+    return;
+  }
+
+  if (file.size > 15 * 1024 * 1024) {
+    showToast('File too large. Maximum 15 MB.', 'error');
+    return;
+  }
+
+  const tempId = 'uploading-' + Date.now();
+  addDocToSidebar(tempId, file.name, '…', {}, true);
+
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const res = await fetch(`/api/session/${state.sessionId}/documents`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    document.getElementById(`doc-${tempId}`)?.remove();
+
+    if (!res.ok) {
+      const err = await res.json();
+      showToast(`Upload failed: ${err.detail || 'Unknown error'}`, 'error');
+      return;
+    }
+
+    const data = await res.json();
+    state.documents[data.document_id] = {
+      filename: data.filename,
+      type: data.file_type,
+      meta: data.details,
+    };
+
+    addDocToSidebar(data.document_id, data.filename, data.file_type, data.details, false);
+    showToast(`${data.filename} uploaded`, 'success');
+  } catch (e) {
+    document.getElementById(`doc-${tempId}`)?.remove();
+    showToast('Upload failed: ' + e.message, 'error');
+  }
+}
+
+async function syncDocuments() {
+  try {
+    const res = await fetch(`/api/session/${state.sessionId}/documents`);
+    const data = await res.json();
+    state.documents = {};
+    document.getElementById('doc-list').innerHTML = '';
+    for (const doc of data.documents) {
+      state.documents[doc.id] = { filename: doc.filename, type: doc.type, meta: doc };
+      addDocToSidebar(doc.id, doc.filename, doc.type, doc, false);
+    }
+  } catch (_) {}
+}
+
+function addDocToSidebar(id, filename, type, meta, isLoading) {
+  const icon = getDocIcon(type, filename);
+  const metaText = getDocMeta(type, meta);
+
+  const item = document.createElement('div');
+  item.className = 'doc-item';
+  item.id = `doc-${id}`;
+  item.onclick = () => toggleDocSelection(id);
+
+  item.innerHTML = `
+    <span class="doc-icon">${icon}</span>
+    <div class="doc-info">
+      <div class="doc-name" title="${filename}">${filename}</div>
+      <div class="doc-meta">${isLoading ? '<span class="upload-spinner"></span> Uploading…' : metaText}</div>
+    </div>
+    ${isLoading ? '' : `<button class="doc-delete" onclick="deleteDoc(event,'${id}')" title="Remove">✕</button>`}
+  `;
+
+  document.getElementById('doc-list').appendChild(item);
+}
+
+function getDocIcon(type, filename) {
+  if (type === 'tabular') return '📊';
+  if (type === 'pdf') return '📄';
+  const ext = filename.split('.').pop().toLowerCase();
+  if (ext === 'ipynb') return '📓';
+  if (ext === 'sql') return '🗃️';
+  return '🐍';
+}
+
+function getDocMeta(type, meta) {
+  if (type === 'tabular') return `${meta.rows || '?'} rows · ${meta.cols || '?'} cols`;
+  if (type === 'pdf') return `${meta.total_pages || '?'} pages`;
+  if (type === 'code') return `${meta.line_count || '?'} lines · ${meta.language || ''}`;
+  return type;
+}
+
+function toggleDocSelection(id) {
+  if (!state.documents[id]) return;
+  const el = document.getElementById(`doc-${id}`);
+  if (state.selectedDocIds.has(id)) {
+    state.selectedDocIds.delete(id);
+    el?.classList.remove('selected');
+  } else {
+    state.selectedDocIds.add(id);
+    el?.classList.add('selected');
+  }
+  updateAttachmentChips();
+  document.getElementById('doc-selected-note').className =
+    'doc-selected-note' + (state.selectedDocIds.size > 0 ? ' visible' : '');
+}
+
+function updateAttachmentChips() {
+  const container = document.getElementById('input-attachments');
+  container.innerHTML = '';
+  for (const id of state.selectedDocIds) {
+    const doc = state.documents[id];
+    if (!doc) continue;
+    const chip = document.createElement('div');
+    chip.className = 'attach-chip';
+    chip.innerHTML = `
+      ${getDocIcon(doc.type, doc.filename)} ${doc.filename}
+      <button class="attach-chip-remove" onclick="toggleDocSelection('${id}')">✕</button>
+    `;
+    container.appendChild(chip);
+  }
+}
+
+async function deleteDoc(e, id) {
+  e.stopPropagation();
+  try {
+    await fetch(`/api/session/${state.sessionId}/documents/${id}`, { method: 'DELETE' });
+  } catch (_) {}
+  delete state.documents[id];
+  state.selectedDocIds.delete(id);
+  document.getElementById(`doc-${id}`)?.remove();
+  updateAttachmentChips();
+}
+
+// ═══════════════════════════════════════════════════════
+// CHAT — SENDING MESSAGES
+// ═══════════════════════════════════════════════════════
+function handleKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 180) + 'px';
+}
+
+function sendStarter(text) {
+  document.getElementById('user-input').value = text;
+  sendMessage();
+}
+
+async function sendMessage() {
+  if (state.streaming) return;
+  const input = document.getElementById('user-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+
+  hideEmptyState();
+
+  appendUserMessage(text);
+
+  state.streaming = true;
+  setSendButtonState(true);
+
+  const docIds = Array.from(state.selectedDocIds);
+  const { msgEl, bodyEl, thinkingEl } = appendAssistantPlaceholder(state.model);
+
+  try {
+    await streamChat(text, docIds, bodyEl, thinkingEl, msgEl);
+  } catch (err) {
+    bodyEl.innerHTML = `<em style="color:var(--red)">Connection error: ${err.message}</em>`;
+  } finally {
+    state.streaming = false;
+    setSendButtonState(false);
+    bodyEl.classList.remove('streaming-cursor');
+  }
+}
+
+function setSendButtonState(disabled) {
+  const btn = document.getElementById('send-btn');
+  btn.disabled = disabled;
+  btn.textContent = disabled ? '⏸' : '↑';
+}
+
+// ═══════════════════════════════════════════════════════
+// CHAT — STREAMING
+// ═══════════════════════════════════════════════════════
+async function streamChat(message, docIds, bodyEl, thinkingEl, msgEl) {
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      session_id: state.sessionId,
+      message,
+      model: state.model,
+      document_ids: docIds,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Server error');
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let sseBuffer = '';
+  let contentBuffer = '';
+  let thinkingBuffer = '';
+  let renderTimer = null;
+
+  const scheduleRender = () => {
+    if (renderTimer) return;
+    renderTimer = setTimeout(() => {
+      renderTimer = null;
+      if (contentBuffer) {
+        bodyEl.innerHTML = renderMarkdown(contentBuffer);
+        bodyEl.classList.add('streaming-cursor');
+        scrollToBottom();
+      }
+    }, 80);
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+
+    sseBuffer += decoder.decode(value, { stream: true });
+    const events = sseBuffer.split('\n\n');
+    sseBuffer = events.pop();
+
+    for (const event of events) {
+      if (!event.startsWith('data: ')) continue;
+      let data;
+      try { data = JSON.parse(event.slice(6)); } catch { continue; }
+
+      if (data.type === 'thinking') {
+        thinkingBuffer += data.content;
+        if (thinkingEl) {
+          const textEl = thinkingEl.querySelector('.thinking-text');
+          if (textEl) textEl.textContent = thinkingBuffer;
+          const wordEl = thinkingEl.querySelector('.thinking-word-count');
+          if (wordEl) wordEl.textContent = countWords(thinkingBuffer) + ' words';
+          thinkingEl.style.display = '';
+          scrollToBottom();
+        }
+      } else if (data.type === 'content') {
+        contentBuffer += data.content;
+        scheduleRender();
+      } else if (data.type === 'done') {
+        if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
+        if (contentBuffer) {
+          bodyEl.innerHTML = renderMarkdown(contentBuffer);
+          bodyEl.classList.remove('streaming-cursor');
+          addCopyButtons(bodyEl);
+        }
+        if (thinkingEl && thinkingBuffer) {
+          const dot = thinkingEl.querySelector('.thinking-dot');
+          dot?.classList.remove('pulsing');
+          const label = thinkingEl.querySelector('.thinking-label');
+          if (label) label.textContent = 'Chain of thought';
+        }
+        scrollToBottom();
+      } else if (data.type === 'error') {
+        bodyEl.innerHTML = `<em style="color:var(--red)">⚠ ${data.content}</em>`;
+        bodyEl.classList.remove('streaming-cursor');
+      }
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════════════════════
+function renderMarkdown(md) {
+  marked.setOptions({
+    highlight: (code, lang) => {
+      if (lang && hljs.getLanguage(lang)) {
+        try { return hljs.highlight(code, { language: lang }).value; } catch {}
+      }
+      return hljs.highlightAuto(code).value;
+    },
+    breaks: true,
+    gfm: true,
+  });
+
+  const renderer = new marked.Renderer();
+  renderer.code = (code, lang) => {
+    const displayLang = lang || 'text';
+    const highlighted = lang && hljs.getLanguage(lang)
+      ? hljs.highlight(code, { language: lang }).value
+      : hljs.highlightAuto(code).value;
+    return `
+      <div class="code-block-wrapper">
+        <div class="code-block-header">
+          <span class="code-lang">${displayLang}</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <pre><code class="hljs">${highlighted}</code></pre>
+      </div>`;
+  };
+
+  return `<div class="md-content">${marked.parse(md, { renderer })}</div>`;
+}
+
+function addCopyButtons(el) {
+  // No-op — added via renderer
+}
+
+function copyCode(btn) {
+  const pre = btn.closest('.code-block-wrapper')?.querySelector('code');
+  if (!pre) return;
+  navigator.clipboard.writeText(pre.textContent).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function countWords(text) {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+// ═══════════════════════════════════════════════════════
+// DOM HELPERS
+// ═══════════════════════════════════════════════════════
+function hideEmptyState() {
+  const es = document.getElementById('empty-state');
+  if (es) es.style.display = 'none';
+}
+
+function appendUserMessage(text) {
+  const container = document.getElementById('messages');
+
+  // Create or find the inner wrapper
+  let inner = container.querySelector('.messages-inner');
+  if (!inner) {
+    inner = document.createElement('div');
+    inner.className = 'messages-inner';
+    container.appendChild(inner);
+  }
+
+  const div = document.createElement('div');
+  div.className = 'message user';
+  div.innerHTML = `
+    <div class="msg-header">
+      <div class="msg-avatar">Y</div>
+      <span class="msg-role">You</span>
+    </div>
+    <div class="msg-body">${escapeHtml(text)}</div>
+  `;
+  inner.appendChild(div);
+  scrollToBottom();
+}
+
+function appendAssistantPlaceholder(model) {
+  const container = document.getElementById('messages');
+
+  let inner = container.querySelector('.messages-inner');
+  if (!inner) {
+    inner = document.createElement('div');
+    inner.className = 'messages-inner';
+    container.appendChild(inner);
+  }
+
+  const msgEl = document.createElement('div');
+  msgEl.className = 'message assistant';
+
+  const isR1 = model === 'r1';
+  const badgeText = isR1 ? 'R1 · reasoning' : 'V3';
+
+  const thinkingHtml = isR1 ? `
+    <div class="thinking-panel" style="display:none">
+      <div class="thinking-header" onclick="this.closest('.thinking-panel').classList.toggle('expanded')">
+        <span class="thinking-dot pulsing"></span>
+        <span class="thinking-label">Reasoning…</span>
+        <span class="thinking-word-count">0 words</span>
+        <span class="thinking-chevron">▾</span>
+      </div>
+      <div class="thinking-content">
+        <div class="thinking-text"></div>
+      </div>
+    </div>
+  ` : '';
+
+  msgEl.innerHTML = `
+    <div class="msg-header">
+      <div class="msg-avatar">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L15.5 8.5L22 12L15.5 15.5L12 22L8.5 15.5L2 12L8.5 8.5Z"/>
+        </svg>
+      </div>
+      <span class="msg-role">CodeMind</span>
+      <span class="msg-model-badge">${badgeText}</span>
+    </div>
+    ${thinkingHtml}
+    <div class="msg-body streaming-cursor md-content"></div>
+  `;
+
+  inner.appendChild(msgEl);
+  scrollToBottom();
+
+  const bodyEl = msgEl.querySelector('.msg-body');
+  const thinkingEl = isR1 ? msgEl.querySelector('.thinking-panel') : null;
+  return { msgEl, bodyEl, thinkingEl };
+}
+
+function scrollToBottom() {
+  const container = document.getElementById('messages');
+  container.scrollTop = container.scrollHeight;
+}
+
+function escapeHtml(text) {
+  const d = document.createElement('div');
+  d.textContent = text;
+  return d.innerHTML;
+}
+
+// ═══════════════════════════════════════════════════════
+// SESSION MANAGEMENT
+// ═══════════════════════════════════════════════════════
+async function newChat() {
+  if (state.streaming) {
+    showToast('Please wait for the current response to finish.', 'info');
+    return;
+  }
+
+  if (state.sessionId) {
+    fetch(`/api/session/${state.sessionId}`, { method: 'DELETE' }).catch(() => {});
+  }
+
+  state.documents = {};
+  state.selectedDocIds = new Set();
+  document.getElementById('doc-list').innerHTML = '';
+  document.getElementById('input-attachments').innerHTML = '';
+  document.getElementById('messages').innerHTML = '';
+  document.getElementById('doc-selected-note').className = 'doc-selected-note';
+
+  const emptyState = document.createElement('div');
+  emptyState.id = 'empty-state';
+  emptyState.className = 'empty-state';
+  emptyState.innerHTML = `
+    <div class="empty-logo-wrap">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L15.5 8.5L22 12L15.5 15.5L12 22L8.5 15.5L2 12L8.5 8.5Z" fill="white"/></svg>
+    </div>
+    <div class="empty-title">What are you working on?</div>
+    <div class="empty-desc">Ask about Python, SQL, or data analysis.<br>Upload a file to include it in context.</div>
+    <div class="empty-chips">
+      <span class="empty-chip" onclick="sendStarter('Debug this pandas DataFrame error')">Debug a pandas error</span>
+      <span class="empty-chip" onclick="sendStarter('Write a SQL query using window functions')">SQL window functions</span>
+      <span class="empty-chip" onclick="sendStarter('Walk me through EDA on a new dataset')">EDA workflow</span>
+      <span class="empty-chip" onclick="sendStarter('Review my Python code for performance issues')">Code review</span>
+    </div>
+  `;
+  document.getElementById('messages').appendChild(emptyState);
+
+  await createSession();
+  showToast('New conversation started.', 'info');
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3500);
+}
+
+// ═══════════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
