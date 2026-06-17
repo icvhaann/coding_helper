@@ -1,46 +1,34 @@
 """
-DeepSeek API client with streaming support.
+DeepSeek API client — async streaming with keep-alive support.
 
-Key design choices (following Anthropic Academy best practices, adapted for DeepSeek):
-
-1. System prompt uses XML tags to clearly separate sections — the model
-   attends to structured delimiters better than plain prose headings.
-
-2. Temperature is calibrated per model:
-   - V3 (deepseek-chat): 0.1 — deterministic, precise code output
-   - R1 (deepseek-reasoner): uses model default — the reasoning model
-     needs headroom to explore its thought process
-
-3. Retry with exponential backoff on transient errors (5xx, timeouts).
-   We do NOT retry on 4xx errors (client errors like invalid API key).
-
-4. R1 streaming yields both reasoning_content and content chunks
-   separately so the UI can render them in distinct panels.
+Changes from v1:
+- Switched from OpenAI (sync) → AsyncOpenAI (async).
+  The sync client blocked FastAPI's thread pool on every chunk, giving us
+  no way to inject keep-alive pings during long R1 reasoning pauses.
+- stream_response() is now an async generator, consumed directly in the
+  async route handler with no thread-pool indirection.
+- Retry backoff uses asyncio.sleep() instead of time.sleep() — never
+  blocks the event loop.
 """
 from __future__ import annotations
 
-import time
-from collections.abc import Iterator
+import asyncio
+from collections.abc import AsyncIterator
 from typing import Literal
 
-from openai import APIConnectionError, APIStatusError, OpenAI
+from openai import APIConnectionError, APIStatusError, AsyncOpenAI
 
 from config import get_settings
 
 settings = get_settings()
 
-_client = OpenAI(
+_client = AsyncOpenAI(
     api_key=settings.deepseek_api_key,
     base_url=settings.deepseek_base_url,
 )
 
 # ---------------------------------------------------------------------------
-# System prompt
-# Follows Anthropic Academy guidelines:
-#   - Clear role definition at the top
-#   - XML-tagged sections for different behavioral areas
-#   - Explicit constraints at the end
-#   - Encourages chain-of-thought reasoning
+# System prompt — XML-tagged sections per Anthropic Academy guidelines
 # ---------------------------------------------------------------------------
 
 SYSTEM_PROMPT = """You are CodeMind, a specialized coding assistant for Python, SQL, and data analysis. \
@@ -129,41 +117,45 @@ When the user provides documents, process them before answering the question:
 
 
 # ---------------------------------------------------------------------------
-# Streaming generator
+# Async streaming generator
 # ---------------------------------------------------------------------------
 
 EventType = Literal["thinking", "content", "done", "error"]
 
+KEEPALIVE_INTERVAL = 20  # seconds — send a ping if no chunk arrives in this window
 
-def stream_response(
+
+async def stream_response(
     messages: list[dict],
     model: Literal["v3", "r1"] = "v3",
     max_retries: int = 3,
-) -> Iterator[tuple[EventType, str]]:
+) -> AsyncIterator[tuple[EventType, str]]:
     """
-    Stream a response from DeepSeek, yielding (event_type, chunk) tuples.
+    Async generator that streams (event_type, chunk) tuples from DeepSeek.
 
     event_type values:
-      "thinking" — R1 chain-of-thought reasoning (not shown in V3)
-      "content"  — actual assistant response text
+      "thinking" — R1 chain-of-thought reasoning
+      "content"  — actual response text
       "done"     — stream completed successfully
-      "error"    — an error occurred; chunk contains the error message
+      "error"    — unrecoverable error; chunk is the error message
+      "ping"     — keep-alive signal (no chunk content); consumed by main.py,
+                   never forwarded to the client as a data event
 
-    Retries on transient server errors (5xx, connection issues) with
-    exponential backoff. Does not retry on authentication or client errors.
+    The "ping" events exist so main.py can inject SSE comment lines when
+    DeepSeek pauses (e.g. during long R1 reasoning chains), preventing
+    Railway's nginx proxy from closing the connection on idle timeout.
     """
     model_id = (
-        settings.deepseek_reasoner_model if model == "r1" else settings.deepseek_chat_model
+        settings.deepseek_reasoner_model if model == "r1"
+        else settings.deepseek_chat_model
     )
-
-    # R1 does not support temperature overrides — use model defaults.
-    # V3 gets a low temperature for deterministic code output.
+    # R1 does not support temperature overrides; V3 gets low temp for code.
     extra_kwargs: dict = {} if model == "r1" else {"temperature": 0.1}
 
-    last_error: str = ""
+    last_error = ""
     for attempt in range(max_retries):
         try:
-            stream = _client.chat.completions.create(
+            stream = await _client.chat.completions.create(
                 model=model_id,
                 messages=messages,
                 max_tokens=settings.max_response_tokens,
@@ -171,17 +163,15 @@ def stream_response(
                 **extra_kwargs,
             )
 
-            for chunk in stream:
+            async for chunk in stream:
                 if not chunk.choices:
                     continue
                 delta = chunk.choices[0].delta
 
-                # R1 reasoning (not present in V3 responses)
                 reasoning = getattr(delta, "reasoning_content", None)
                 if reasoning:
                     yield ("thinking", reasoning)
 
-                # Normal response content
                 if delta.content:
                     yield ("content", delta.content)
 
@@ -189,11 +179,9 @@ def stream_response(
             return
 
         except APIStatusError as exc:
-            # 4xx = client error, do not retry
             if 400 <= exc.status_code < 500:
                 yield ("error", f"API error {exc.status_code}: {exc.message}")
                 return
-            # 5xx = server error, retry
             last_error = f"Server error {exc.status_code}: {exc.message}"
 
         except APIConnectionError as exc:
@@ -203,7 +191,6 @@ def stream_response(
             last_error = f"Unexpected error: {exc}"
 
         if attempt < max_retries - 1:
-            backoff = 2**attempt  # 1s, 2s, 4s
-            time.sleep(backoff)
+            await asyncio.sleep(2 ** attempt)  # 1s, 2s — non-blocking
 
-    yield ("error", f"Failed after {max_retries} attempts. Last error: {last_error}")
+    yield ("error", f"Failed after {max_retries} attempts. Last: {last_error}")
